@@ -2,6 +2,8 @@ package ui
 
 import "../gfx"
 
+import SDL "vendor:sdl3"
+
 // a priori, a window is just a container that can render stuff. .
 
 // a window could have children windows. the child windows can have their own
@@ -29,6 +31,10 @@ WINDOW_INVALID :: Window_ID(-1)
 
 next_win_id: Window_ID = 0
 windows: map[Window_ID]Window
+
+// The first window created owns the main OS surface. Web builds have a single
+// canvas, so that is the window the browser's resize callback targets.
+primary_window_id: Window_ID = WINDOW_INVALID
 
 
 // logical_size is in logical pixels.
@@ -63,6 +69,10 @@ window_create :: proc(
         append(&surface.subwindows, window_id)
     } 
 
+    if surface_id == nil && primary_window_id == WINDOW_INVALID {
+        primary_window_id = window_id
+    }
+
     // commit changes
     windows[window_id] = window
     next_win_id += 1
@@ -71,6 +81,17 @@ window_create :: proc(
    	gfx.drawcontext_activate(surface.draw_context)
 
     return window_id
+}
+
+// Resizes the OS window backing window_id. logical_size is in logical pixels.
+window_set_size :: proc(window_id: Window_ID, logical_size: [2]f32) -> bool {
+    window, ok := windows[window_id]
+    if !ok {
+        return false
+    }
+
+    surface := &surfaces[window.surface_id]
+    return SDL.SetWindowSize(surface.sdl_window, i32(logical_size.x), i32(logical_size.y))
 }
 
 window_pixel_size :: proc(window_id: Window_ID) -> [2]i32 {

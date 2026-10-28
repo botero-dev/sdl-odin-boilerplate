@@ -2,6 +2,7 @@
 package engine
 
 import "engine:fs"
+import "engine:ui"
 import SDL "vendor:sdl3"
 import TTF "vendor:sdl3/ttf"
 
@@ -29,7 +30,8 @@ when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
 
 	@(export)
 	web_window_size_changed :: proc "c" (w: c.int, h: c.int) {
-		SDL.SetWindowSize(window, w, h)
+		context = ctx
+		ui.window_set_size(ui.primary_window_id, {f32(w), f32(h)})
 	}
 
 	@(export)

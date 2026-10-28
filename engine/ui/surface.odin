@@ -84,7 +84,11 @@ surface_create :: proc(
         surface.dpi = 1
     }
 
-   	surface.sdl_renderer = SDL.CreateGPURenderer(nil, surface.sdl_window)
+   	when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
+   		surface.sdl_renderer = SDL.CreateRenderer(surface.sdl_window, nil)
+   	} else {
+   		surface.sdl_renderer = SDL.CreateGPURenderer(nil, surface.sdl_window)
+   	}
 
     assert(surface.sdl_renderer != nil)
 

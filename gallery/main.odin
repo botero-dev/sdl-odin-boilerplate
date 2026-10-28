@@ -70,8 +70,14 @@ on_gallery_loaded :: proc(result: fs.RequestResult) {
 
 unpack_texture :: proc(data: ^ImgPath) {
 	log.info("unpacking texture", data.index, len(data.data))
-	//r := SDL.CreateThread(unpack_tex_thread, "unpacktex", data)
-	thread.run_with_data(data, unpack_tex_thread)
+	when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
+		// core:thread isn't implemented for single-threaded wasm, so decode on
+		// the main thread instead.
+		unpack_tex_thread(data)
+	} else {
+		//r := SDL.CreateThread(unpack_tex_thread, "unpacktex", data)
+		thread.run_with_data(data, unpack_tex_thread)
+	}
 }
 
 

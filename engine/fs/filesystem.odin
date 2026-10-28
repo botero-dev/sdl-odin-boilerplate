@@ -42,8 +42,8 @@ request_data_async :: proc(url: cstring, user_data: rawptr, callback: RequestCal
 	when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
 		fetch_attr := emscripten.emscripten_fetch_attr_t{}
 		emscripten.emscripten_fetch_attr_init(&fetch_attr)
-		fetch_attr.onsuccess = aaa_fetch_success
-		fetch_attr.onerror = aaa_fetch_error
+		fetch_attr.onsuccess = fetch_success
+		fetch_attr.onerror = fetch_error
 		fetch_attr.attributes = emscripten.EMSCRIPTEN_FETCH_LOAD_TO_MEMORY
 
 		callback_info := new(RequestHandler)
@@ -116,8 +116,9 @@ fetch_error :: proc "c" (fetch_result: ^emscripten.emscripten_fetch_t) {
 	free(request_handler)
 }
 
-fetch_success :: proc (fetch_result: ^emscripten.emscripten_fetch_t) {
+fetch_success :: proc "c" (fetch_result: ^emscripten.emscripten_fetch_t) {
 	request_handler := (^RequestHandler)(fetch_result.userData)
+	context = ctx
 	result := RequestResult {
 		success   = true,
 		user_data = request_handler.user_data,

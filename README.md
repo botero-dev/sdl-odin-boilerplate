@@ -31,7 +31,10 @@ Linux or Windows (run from git bash):
 
 Web:
 
-	TARGET=web ./build.sh
+	source vendor/emsdk/emsdk_env.sh
+	TARGET=web ./build.sh dxf
+
+	The same TARGET=web build works for other projects, e.g. `TARGET=web ./build.sh gallery`.
 
 Android:
 
