@@ -35,13 +35,15 @@ program_init :: proc "contextless" () {
 }
 }
 
+// bionic exports `backtrace` and `backtrace_symbols` only from API 33, and never on 32-bit x86.
+_NO_NATIVE_BACKTRACE :: ODIN_PLATFORM_SUBTARGET == .Android && (ODIN_ARCH == .i386 || ODIN_MINIMUM_OS_VERSION < 330_000)
+
 @(private="package")
 _Trace_Entry :: rawptr
 
 @(private="package")
 _trace :: proc(buf: Trace) -> (n: int) {
-	when ODIN_PLATFORM_SUBTARGET == .Android && ODIN_ARCH == .i386 {
-		// bionic on 32-bit x86 doesn't export backtrace
+	when _NO_NATIVE_BACKTRACE {
 		return 0
 	}
 
@@ -63,8 +65,7 @@ _lines_destroy :: proc(msgs: []Line) {
 
 @(private="package")
 _lines :: proc(bt: Trace) -> (out: []Line, err: Lines_Error) {
-	when ODIN_PLATFORM_SUBTARGET == .Android && ODIN_ARCH == .i386 {
-		// bionic on 32-bit x86 doesn't export backtrace/backtrace_symbols.
+	when _NO_NATIVE_BACKTRACE {
 		return {}, .Info_Not_Found
 	}
 

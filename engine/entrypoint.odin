@@ -12,9 +12,11 @@ import "core:c"
 import "core:fmt"
 
 import "base:runtime"
+import "base:intrinsics"
 
 
 ctx: runtime.Context
+exit_code: i32
 
 ///////////////////////////////////////////////////////
 // desktop/wasm handling
@@ -49,21 +51,10 @@ when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
 		sdl_quit(nil, {})
 	}
 } else when ODIN_PLATFORM_SUBTARGET == .Android {
-	// entry point for .so load in android
-	@(export)
-	android_main :: proc "c" (appstate: rawptr) {
-		context = runtime.default_context()
-		context.logger = runtime.Logger {
-			procedure = sdl_log_proc,
-		}
-		log.info("android_main")
-	}
-
-	// SDL's Java layer calls SDL_main() from libmain.so to drive the app.
-	// It must be exported so nativeRunMain can find it, otherwise the
-	// activity is torn down with "Couldn't find function SDL_main".
-	// app_init() (run at library load from the .init thread) has already
-	// registered the app callbacks by the time this runs.
+	// SDL's Java layer dlopen()s libmain.so and calls this exported function on its own
+	// SDLThread (SDLActivity.getMainFunction() == "SDL_main"). The Android runtime no
+	// longer runs `main` when the library is loaded, so run it here: `main` is what
+	// calls app_init() and registers the frame callbacks.
 	@(export)
 	SDL_main :: proc "c" (argc: i32, argv: [^]cstring) -> i32 {
 		context = runtime.default_context()
@@ -72,7 +63,10 @@ when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
 		}
 		ctx = context
 		log.info("android SDL_main")
-		return i32(SDL.EnterAppMainCallbacks(0, nil, sdl_init, sdl_iterate, sdl_event, sdl_quit))
+
+		intrinsics.__entry_point()
+
+		return exit_code
 	}
 
 } else {
@@ -153,21 +147,14 @@ when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {} else {
 	log.info("app_init")
 
 
-	// On Android, app_init is invoked from the .init/constructor thread at
-	// library load (before SDL's Java layer runs), so we only register the
-	// app callbacks here; SDL_main() (exported above) runs the app loop on
-	// the SDL thread via EnterAppMainCallbacks. Running it here would
-	// conflict with SDL's Java-driven SDL_main.
-	when ODIN_PLATFORM_SUBTARGET != .Android {
-		SDL.EnterAppMainCallbacks(
-			0,
-			nil,
-			sdl_init,
-			sdl_iterate,
-			sdl_event,
-			sdl_quit,
-		)
-	}
+	exit_code = SDL.EnterAppMainCallbacks(
+		0,
+		nil,
+		sdl_init,
+		sdl_iterate,
+		sdl_event,
+		sdl_quit,
+	)
 }
 
 main_thread: SDL.ThreadID

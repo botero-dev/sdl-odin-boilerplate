@@ -24,7 +24,13 @@ abi_filter_prop="$(echo "$ABIS" | tr ' ' ',')"
 
 if [ ! -d "build/android" ]; then
 	mkdir -p "build"
-	cp -r "platform/android" "build/android"
+fi
+
+# build/android is a generated copy of platform/android; refresh it so edits to the
+# gradle project (e.g. APP_PLATFORM) reach an existing build directory.
+cp -r "platform/android/." "build/android/"
+
+if [ ! -e "build/android/app/jni/SDL" ]; then
 	ln -s "$PROJECT_ROOT/vendor/SDL" "build/android/app/jni/SDL"
 	ln -s "$PROJECT_ROOT/vendor/SDL_ttf" "build/android/app/jni/SDL_ttf"
 	ln -s "$PROJECT_ROOT/vendor/SDL_image" "build/android/app/jni/SDL_image"
@@ -65,7 +71,7 @@ for abi in $ABIS; do
 			;;
 	esac
 
-	"$ODIN_ROOT/odin" build "$target" -debug -collection:engine=engine -target="$ODIN_TARGET" -subtarget=android -build-mode=shared \
+	"$ODIN_ROOT/odin" build "$target" -debug -collection:engine=engine -target="$ODIN_TARGET" -subtarget=android -minimum-os-version:29 -build-mode=shared \
 		-extra-linker-flags:"-L$BUILD_LIB_PATH/$abi" \
 		-out:"$BUILD_OUT_PATH/$abi/libmain.so" # -show-system-calls
 done
